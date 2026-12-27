@@ -5,7 +5,7 @@ The admin signs in if needed, checks the preview and presses Save. No password, 
 
 ## What to build in the Slot Finder
 
-1. Show this only for Global Volunteer (programme 7).
+1. Global Volunteer (programme 7) works as below. For Global Talent (programme 8), see the last section.
 2. Add a checkbox to every slot that fits the dates, plus "Select all shown", and a button: **Add to IR Hub (N)**.
 3. When pressed, open the hub in a new tab, directly in the click handler so it isn't blocked as a pop-up:
 
@@ -29,3 +29,19 @@ function sendToHub(picked) { // picked: [{ p: project, s: slot }]
 - Accepts only these fields: name, country, host, link, deadline, start_date, end_date, weeks, sdg, fee, admin_fee, details_url, accommodation, transportation, meals, status, requirement. Anything else is ignored.
 - Treats the same link with the same start and end date as the same project, so sending it twice adds nothing.
 - `admin_fee` is only used for new projects without a `fee`. It never replaces a fee already saved.
+
+## Global Talent
+
+Same address and same button. Put `side: 'gta'` next to `v: 1`, and the hub opens the GTa import page:
+
+```js
+JSON.stringify({ v: 1, side: 'gta', rows })
+```
+
+Rows use the same fields, without `sdg`, plus these optional ones:
+
+- `field`: `p.field?.name`, for example Marketing
+- `work_type`: `physical`, `partly_remote` or `remote`, as AIESEC sends it
+- `host`: the company, `p.org`, or the host LC when there's no company
+- `admin_fee`: the GTa administration fee. Leave it out when unknown, and the admin fills it in.
+- `salary` and `about` (a short description), as text

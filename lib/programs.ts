@@ -1,8 +1,11 @@
 // Shared by server and browser: no database or Node code in here.
+import { SIDES, type Side } from './sides.ts'
+
 export type Program = {
   id: number; country: string; host: string; name: string; weeks: number | null; requirement: string | null
   details_url: string | null; fee: number; link: string; deadline: string; start_date: string | null; end_date: string | null
-  accommodation: boolean; transportation: boolean; meals: string; status: string; sdg: string; updated_by: string; updated_at: string
+  accommodation: boolean; transportation: boolean; meals: string; status: string; sdg: string
+  product: Side; field: string; work_type: string; salary: string; about: string; updated_by: string; updated_at: string
 }
 export type Price = {
   id: number; country: string; visa: number | null; flight: number | null; insurance: number | null
@@ -18,6 +21,7 @@ export type Country = { id: number; name: string; intro: string; position: numbe
 
 export const MEALS = ['Not Included', 'Covered (1x/day)', 'Covered (2x/day)', 'Covered (3x/day)']
 export const STATUSES = ['Slot Available', 'Closed']
+export const WORK_TYPES = ['On-site', 'Partly remote', 'Remote']
 
 export const REGIONS: Record<string, string[]> = {
   'Southeast Asia': ['Vietnam', 'Thailand', 'Malaysia', 'Philippines', 'Cambodia', 'Laos', 'Myanmar', 'Singapore'],
@@ -123,7 +127,7 @@ export const kurs = (code: string, idr: number) => {
   return `${n} ${code} is about ${fmtRp(Number(v.toPrecision(2)))}`
 }
 export const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-export const countryHref = (name: string) => `/country/${slug(name)}`
+export const countryHref = (name: string, side: Side = 'gv') => `${SIDES[side].base}/country/${slug(name)}`
 
 /** UN Sustainable Development Goals: its official name and the goal's own color. */
 export const GOALS: Record<string, [string, string]> = {
@@ -135,12 +139,16 @@ export const GOALS: Record<string, [string, string]> = {
 }
 export const goalOf = (sdg: string) => { const n = sdg.match(/\d+/)?.[0] ?? ''; return GOALS[n] ? { n, name: GOALS[n][0], color: GOALS[n][1] } : null }
 
-export type ProgramInput = Omit<Program, 'id' | 'updated_by' | 'updated_at'>
-export function parseProgram(f: Record<string, string>): { value: ProgramInput } | { error: string } {
+export type ProgramInput = Omit<Program, 'id' | 'product' | 'updated_by' | 'updated_at'>
+/** What our committee charges for an on-site or partly remote internship. Remote ones differ by length. */
+const TALENT_FEE = 4_000_000
+export function parseProgram(f: Record<string, string>, side: Side = 'gv'): { value: ProgramInput } | { error: string } {
   const g = (k: string) => (f[k] ?? '').trim()
   if (!g('country')) return { error: 'Enter a country.' }
-  if (!g('name')) return { error: 'Enter a project name.' }
-  const fee = cleanRp(g('fee'))
+  if (!g('name')) return { error: side === 'gta' ? 'Enter the internship title.' : 'Enter a project name.' }
+  const work_type = side === 'gta' && WORK_TYPES.includes(g('work_type')) ? g('work_type') : ''
+  const fee = !g('fee') && work_type && work_type !== 'Remote' ? TALENT_FEE : cleanRp(g('fee'))
+  if (fee == null && side === 'gta') return { error: 'Enter the program fee, for example 4000000 for on-site or 2500000 for a short remote internship.' }
   if (fee == null) return { error: 'Enter the project fee as a number in rupiah, for example 4500000.' }
   const link = cleanUrl(g('link'))
   if (!link) return { error: 'The project link needs to be a full address starting with https://' }
@@ -157,7 +165,8 @@ export function parseProgram(f: Record<string, string>): { value: ProgramInput }
     value: {
       country: g('country'), host: g('host'), name: g('name'), weeks, requirement: g('requirement') || null, details_url, fee, link,
       deadline, start_date, end_date, accommodation: g('accommodation') === 'on', transportation: g('transportation') === 'on',
-      meals: MEALS.includes(g('meals')) ? g('meals') : MEALS[0], status: STATUSES.includes(g('status')) ? g('status') : STATUSES[0], sdg: goalOf(g('sdg')) ? `SDG ${goalOf(g('sdg'))!.n}` : '',
+      meals: MEALS.includes(g('meals')) ? g('meals') : MEALS[0], status: STATUSES.includes(g('status')) ? g('status') : STATUSES[0], work_type, field: side === 'gta' ? g('field').slice(0, 80) : '', salary: side === 'gta' ? g('salary').slice(0, 80) : '', about: g('about').slice(0, 2000),
+      sdg: side === 'gv' && goalOf(g('sdg')) ? `SDG ${goalOf(g('sdg'))!.n}` : '',
     },
   }
 }

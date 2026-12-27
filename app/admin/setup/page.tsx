@@ -3,7 +3,7 @@ import { SetUpForm } from '@/components/forms'
 import { q } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Create the first admin', robots: { index: false } }
+export const metadata = { title: { absolute: 'Create the first admin | AIESEC in BINUS' }, robots: { index: false } }
 
 export default async function Setup() {
   if ((await q('select 1 from users limit 1')).length) redirect('/admin/login')

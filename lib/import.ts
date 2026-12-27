@@ -1,5 +1,6 @@
 // Reads rows copied from Google Sheets or Excel, or handed over by the YOP Slot Finder. Shared by browser and server.
-import { goalOf, parseProgram, type Program, type ProgramInput } from './programs.ts'
+import { goalOf, parseProgram, WORK_TYPES, type Program, type ProgramInput } from './programs.ts'
+import { sideOf, type Side } from './sides.ts'
 
 export type Cell = { text: string; link?: string }
 export type Row = Record<string, string>
@@ -7,22 +8,30 @@ export const FIELDS: Record<string, string> = {
   name: 'Project name', country: 'Country', host: 'Host city or LC', deadline: 'Deadline', start_date: 'Start date', end_date: 'End date', weeks: 'Weeks',
   fee: 'Project fee', admin_fee: 'Administration fee', link: 'Project link', details_url: 'Details or booklet link', accommodation: 'Accommodation',
   transportation: 'Transport', meals: 'Meals', status: 'Status', requirement: 'Requirement', sdg: 'SDG',
+  field: 'Field', work_type: 'On-site or remote', salary: 'Salary', about: 'Short description',
 }
+const ONLY: Record<string, Side> = { sdg: 'gv', field: 'gta', work_type: 'gta', salary: 'gta' }
+const TALENT: Record<string, string> = { name: 'Internship title', host: 'Company or city', fee: 'Program fee', link: 'Internship link' }
+/** The columns one program uses, with its own words for them. */
+export const fieldsFor = (side: Side): Record<string, string> =>
+  Object.fromEntries(Object.entries(FIELDS).filter(([k]) => (ONLY[k] ?? side) === side).map(([k, l]) => [k, (side === 'gta' && TALENT[k]) || l]))
 export const NEEDED = ['name', 'country', 'deadline', 'fee', 'link']
 export const MAX_ROWS = 1000
 
 const GUESS: [string, RegExp][] = [
+  ['salary', /salary|gaji|allowance|stipend/], ['work_type', /work (type|mode|place)|workplace|remote|on ?site/], ['field', /\bfield|bidang|function|department/], ['about', /description|job ?desc/],
   ['details_url', /detail|booklet/], ['link', /link|url|yop/], ['admin_fee', /admin/], ['fee', /fee|price|biaya|cost/],
   ['deadline', /deadline|closing|close|apply by|batas/], ['weeks', /duration|weeks|durasi/], ['start_date', /\bstart|mulai|begin/], ['end_date', /\bend|finish|selesai/],
   ['accommodation', /accom|room|housing/], ['transportation', /transport/], ['meals', /meal|food|makan/], ['status', /status/],
-  ['requirement', /require|gender/], ['sdg', /sdg|goal|topic/], ['country', /country|negara/], ['host', /host|\blc\b|city|entity/], ['name', /project|title|name|nama/],
+  ['requirement', /require|gender/], ['sdg', /sdg|goal|topic/], ['country', /country|negara/], ['host', /host|\blc\b|city|entity|company|perusahaan/], ['name', /project|title|name|nama|internship|position|posisi|role/],
 ]
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/ +/g, ' ').trim()
-export function guessFields(header: Cell[]): string[] {
+export function guessFields(header: Cell[], side: Side = 'gv'): string[] {
+  const mine = fieldsFor(side)
   const used = new Set<string>()
   return header.map((c) => {
     const t = plain(c.text)
-    const f = t && t.length < 40 && !/^(opp )?(code|no)$/.test(t) ? GUESS.find(([k, r]) => !used.has(k) && r.test(t))?.[0] : ''
+    const f = t && t.length < 40 && !/^(opp )?(code|no)$/.test(t) ? GUESS.find(([k, r]) => k in mine && !used.has(k) && r.test(t))?.[0] : ''
     if (f) used.add(f)
     return f ?? ''
   })
@@ -47,17 +56,17 @@ export function parseTsv(text: string): Cell[][] {
 
 const ORDER = ['country', 'host', 'name', 'details_url', 'fee', 'link', 'deadline', 'start_date', 'end_date', 'accommodation', 'transportation', 'meals', 'status']
 /** Finds the header row. Without one, assumes the usual sheet order, starting at the column that holds countries. */
-export function readGrid(grid: Cell[][], countries: string[]): { fields: string[]; header: Cell[]; body: Cell[][]; guessed: boolean } {
+export function readGrid(grid: Cell[][], countries: string[], side: Side = 'gv'): { fields: string[]; header: Cell[]; body: Cell[][]; guessed: boolean } {
   const width = Math.max(0, ...grid.map((r) => r.length))
-  const at = grid.slice(0, 12).findIndex((r) => guessFields(r).filter(Boolean).length >= 3)
+  const at = grid.slice(0, 12).findIndex((r) => guessFields(r, side).filter(Boolean).length >= 3)
   if (at >= 0) {
     const header = Array.from({ length: width }, (_, i) => grid[at][i] ?? { text: '' })
     const same = (r: Cell[]) => r.map((c) => c.text).join() === grid[at].map((c) => c.text).join()
-    return { header, fields: guessFields(header), body: grid.slice(at + 1).filter((r) => !same(r)), guessed: true }
+    return { header, fields: guessFields(header, side), body: grid.slice(at + 1).filter((r) => !same(r)), guessed: true }
   }
   let best = -1, most = 0
   for (let i = 0; i < width; i++) { const n = grid.filter((r) => findCountry(r[i]?.text ?? '', countries)).length; if (n > most) [best, most] = [i, n] }
-  const fields = Array.from({ length: width }, (_, i) => (best >= 0 && width - best >= 9 ? ORDER[i - best] ?? '' : i === best ? 'country' : ''))
+  const fields = Array.from({ length: width }, (_, i) => (side === 'gv' && best >= 0 && width - best >= 9 ? ORDER[i - best] ?? '' : i === best ? 'country' : ''))
   return { header: Array.from({ length: width }, (_, i) => ({ text: `Column ${i + 1}` })), fields, body: grid, guessed: false }
 }
 
@@ -141,6 +150,7 @@ export function readRow(cells: Cell[], fields: string[], known: Known, us: boole
     else if (f === 'accommodation' || f === 'transportation') row[f] = YES.test(t) ? 'on' : 'off'
     else if (f === 'meals') { const n = t.match(/[123]/)?.[0]; row.meals = n ? `Covered (${n}x/day)` : YES.test(t) ? 'Covered (1x/day)' : 'Not Included' }
     else if (f === 'status') row.status = /clos|full|tutup|penuh|not avail/i.test(t) ? 'Closed' : 'Slot Available'
+    else if (f === 'work_type') row.work_type = /partly|hybrid/i.test(t) ? WORK_TYPES[1] : /remote|online|wfh/i.test(t) ? WORK_TYPES[2] : /on.?site|physical|office|person/i.test(t) ? WORK_TYPES[0] : ''
     else if (f === 'sdg') row.sdg = goalOf(t) ? `SDG ${goalOf(t)!.n}` : ''
     else row[f] = t
   })
@@ -151,16 +161,16 @@ export function readRow(cells: Cell[], fields: string[], known: Known, us: boole
 
 const idOf = (link: string) => link.match(/opportunity\/[^/]+\/(\d+)/)?.[1] ?? link.replace(/[?#].*|\/$/g, '')
 const keyOf = (p: { link: string; start_date: string | null; end_date: string | null }) => [idOf(p.link), p.start_date, p.end_date].join('|')
-const COLS = ['country', 'host', 'name', 'weeks', 'requirement', 'details_url', 'fee', 'link', 'deadline', 'start_date', 'end_date', 'accommodation', 'transportation', 'meals', 'status', 'sdg'] as const
+const COLS = ['country', 'host', 'name', 'weeks', 'requirement', 'details_url', 'fee', 'link', 'deadline', 'start_date', 'end_date', 'accommodation', 'transportation', 'meals', 'status', 'sdg', 'field', 'work_type', 'salary', 'about'] as const
 export type Plan = { kind: 'new' | 'update' | 'same' | 'repeat' | 'error'; id?: number; value?: ProgramInput; error?: string; changes?: string[]; twin?: boolean }
 /** Decides what saving would do to each row. Same link and same dates means it's the same project. */
-export function planRows(rows: Row[], existing: Program[], countries: string[]): Plan[] {
+export function planRows(rows: Row[], existing: Program[], countries: string[], side: Side = 'gv'): Plan[] {
   const at = new Map<string, Program[]>()
   for (const p of existing) at.set(keyOf(p), [...(at.get(keyOf(p)) ?? []), p])
   const links = new Set(existing.map((p) => idOf(p.link)))
   const seen = new Set<string>()
   return rows.map((row) => {
-    const r = parseProgram({ ...row, fee: row.fee || row.admin_fee || '' })
+    const r = parseProgram({ ...row, fee: row.fee || row.admin_fee || '' }, side)
     if ('error' in r) return { kind: 'error', error: r.error }
     if (!countries.includes(r.value.country)) return { kind: 'error', error: 'Pick a country.' }
     const all = JSON.stringify(COLS.map((c) => r.value[c]))
@@ -185,3 +195,5 @@ export function readHandoff(json: string): Cell[][] {
   const keys = Object.keys(FIELDS)
   return [keys.map((text) => ({ text })), ...rows.slice(0, MAX_ROWS).map((r) => keys.map((k) => ({ text: r && ['string', 'number', 'boolean'].includes(typeof r[k]) ? String(r[k]).slice(0, 2000) : '' })))]
 }
+/** Which program the sent projects belong to. Without a mark it's Global Volunteer. */
+export const handoffSide = (json: string): Side => sideOf(JSON.parse(json)?.side)

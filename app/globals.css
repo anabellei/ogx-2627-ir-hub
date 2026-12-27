@@ -51,6 +51,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .seg { display: flex; background: rgb(255 255 255 / .16); border-radius: 14px; padding: 3px; }
 .seg button { flex: 1; border: 0; background: none; color: #fff; font-weight: 700; font-size: .92rem; padding: 8px 4px; border-radius: 11px; cursor: pointer; }
 .seg button[aria-pressed='true'] { background: #fff; color: #0561bd; }
+.sides { margin: 0 6px 14px; flex: none; }
+.sides a { flex: 1; display: grid; text-align: center; line-height: 1.2; padding: 7px 4px; border-radius: 11px; }
+.sides b { font-weight: 900; } .sides small { font-size: .82rem; }
+.sides a:hover { background: rgb(255 255 255 / .14); }
+.side .sides a[aria-current] { background: #fff; color: #0561bd; }
+.empty { justify-items: start; }
 .main { background: var(--bg); border-top-left-radius: 34px; margin-top: 12px; padding: 28px clamp(16px, 2.600vw, 36px) 60px; min-width: 0; }
 .wrap { max-width: 1240px; display: grid; gap: 30px; }
 .wrap > *, .form > * { min-width: 0; }

@@ -2,6 +2,7 @@ import 'server-only'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import seed from '@/data/seed.json'
+import { seedTalent } from './gta'
 import { SCHEMA } from './schema'
 import { updateCosts, upgradeContent } from './upgrade'
 
@@ -72,6 +73,10 @@ async function init(): Promise<Db> {
     if (!done.has('costs-2026-12')) {
       await updateCosts(q)
       await q(`insert into meta values ('costs-2026-12', now()::text)`)
+    }
+    if (!done.has('gta')) {
+      await seedTalent(q)
+      await q(`insert into meta values ('gta', now()::text)`)
     }
   })
   return db

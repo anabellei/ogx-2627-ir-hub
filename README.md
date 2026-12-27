@@ -1,6 +1,6 @@
-# Global Volunteer hub, AIESEC in BINUS
+# IR Hub, AIESEC in BINUS
 
-Public site for volunteer projects, prices, timeline, standards and links, plus an admin area at `/admin`.
+Public site for Global Volunteer (GV, at `/`) and Global Talent (GTa, at `/gta`): projects or internships, prices, timeline, standards and links. One admin area at `/admin` manages both, with a GV/GTa switch in the menu.
 
 ## Run it on your computer
 1. `npm install`
@@ -21,6 +21,9 @@ Accounts and changes made on your computer don't carry over to the live site.
 - Editor: programs, countries, prices and page content
 
 ## Good to know
+- GV and GTa share the design, accounts and admin. Projects, countries, prices and texts are separate (the `product` column).
+- GTa started without projects. A GTa country gets its tab, map pin and costs when its first internship is added.
+- An on-site or partly remote internship without a fee gets the Rp4.000.000 administration fee. Remote ones need the fee filled in.
 - Dates in the filter: a project shows when it both starts and ends inside them.
 - A program expires the day after its deadline, in Jakarta time.
 - Country tabs and map pins come from the Countries page in the admin.

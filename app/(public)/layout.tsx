@@ -1,25 +1,12 @@
-import { Shell } from '@/components/shell'
-import { publicData } from '@/lib/content'
-import { countryHref } from '@/lib/programs'
+import type { Metadata } from 'next'
+import { PublicShell } from '@/components/public-shell'
 
 export const dynamic = 'force-dynamic'
+export const metadata: Metadata = {
+  title: { default: 'Global Volunteer | AIESEC in BINUS', template: '%s | Global Volunteer, AIESEC in BINUS' },
+  description: 'Find a volunteering project abroad with AIESEC in BINUS: open projects, fees, deadlines and what to expect.',
+}
 
-export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { tabs } = await publicData()
-  return (
-    <Shell title="Global Volunteer" sub="AIESEC in BINUS" foot={<a href="/admin/login">Admin sign-in</a>}
-      nav={[
-        { items: [{ href: '/', label: 'Start here', icon: 'flag' }] },
-        { items: [{ href: '/projects', label: 'All projects', icon: 'globe', subs: tabs.map((c) => ({ href: countryHref(c.name), label: c.name, count: c.open })) }] },
-        {
-          label: 'Guide',
-          items: [
-            { href: '/prices', label: 'Cost', icon: 'wallet' }, { href: '/timeline', label: 'Timeline', icon: 'calendar' }, { href: '/standards', label: 'What you get', icon: 'gift' },
-            { href: '/about', label: 'About', icon: 'info' }, { href: '/links', label: 'Links and help', icon: 'link' },
-          ],
-        },
-      ]}>
-      {children}
-    </Shell>
-  )
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <PublicShell side="gv">{children}</PublicShell>
 }

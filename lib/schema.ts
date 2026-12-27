@@ -28,5 +28,10 @@ export const SCHEMA = [
   `create table if not exists countries (
     id serial primary key, name text not null unique, intro text not null default '',
     position integer not null default 0, visible boolean not null default true)`,
+  // Two programs share these tables: 'gv' (Global Volunteer) and 'gta' (Global Talent).
+  ...['programs', 'prices', 'entries', 'countries'].map((t) => `alter table ${t} add column if not exists product text not null default 'gv' check (product in ('gv','gta'))`),
+  ...['field', 'work_type', 'salary', 'about'].map((c) => `alter table programs add column if not exists ${c} text not null default ''`),
+  `create unique index if not exists countries_product_name on countries (product, name)`,
+  `alter table countries drop constraint if exists countries_name_key`,
   `create table if not exists meta (key text primary key, value text not null)`,
 ]

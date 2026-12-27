@@ -1,3 +1,5 @@
+import type { Side } from './sides'
+
 type Section = { label: string; page: string; title: string; body?: string; grp?: string; url?: boolean; date?: boolean }
 /** Which fields each kind of page content has in the admin. */
 export const SECTIONS: Record<string, Section> = {
@@ -14,3 +16,5 @@ export const SECTIONS: Record<string, Section> = {
   standard_host: { label: 'Standards, partners', page: '/standards', title: 'Standard', body: 'Description', grp: 'Phase' },
   price_note: { label: 'Price notes', page: '/prices', title: 'Note' },
 }
+export const sectionOf = (k: string, side: Side): Section =>
+  side === 'gta' && k === 'project' ? { label: 'Internship fields', page: '/about', title: 'Field', body: 'What you could do' } : SECTIONS[k]

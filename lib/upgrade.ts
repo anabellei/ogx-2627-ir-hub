@@ -11,7 +11,7 @@ const FACTS = [['Since 1948', 'AIESEC has run youth programs'], ['100+ countries
 /** Runs once: gives every country in use its own tab, and sorts existing texts into phases. */
 export async function upgradeContent(q: Query) {
   await q(`insert into countries (name, position)
-    select name, row_number() over (order by name) from (select country as name from programs union select country from prices) c on conflict (name) do nothing`)
+    select name, row_number() over (order by name) from (select country as name from programs union select country from prices) c on conflict (product, name) do nothing`)
   for (const [phase, items] of Object.entries(PHASES)) for (const [section, title] of items) await q(`update entries set grp = $1 where section = $2 and title = $3 and grp = ''`, [phase, section, title])
   for (const [i, [title, body]] of FACTS.entries()) await q(`insert into entries (section, title, body, position) values ('fact', $1, $2, $3)`, [title, body, i])
 }
