@@ -10,10 +10,9 @@ Public site for volunteer projects, prices, timeline, standards and links, plus 
 The local database lives in `.data/`. On first start it is filled from `data/seed.json`, a copy of the Google Sheet taken on 27 December 2026. After that, the site's own database is the source; later changes to the sheet are not picked up.
 
 ## Put it on Vercel
-1. Import the GitHub repository in Vercel.
-2. Add a Postgres database to the project (Storage tab). It needs to set `DATABASE_URL` or `POSTGRES_URL`.
-3. Add an environment variable `SETUP_CODE` with a long random value.
-4. Deploy, open `/admin/setup`, and create the owner account with that code.
+1. Import the GitHub repository in Vercel. Before deploying, add an environment variable `SETUP_CODE` with a long random value.
+2. In the project's Storage tab, create a Neon Postgres database in Singapore and connect it to the project. This sets `DATABASE_URL`.
+3. Redeploy, open `/admin/setup`, and create the owner account with that code.
 
 Accounts and changes made on your computer don't carry over to the live site.
 
