@@ -1,0 +1,32 @@
+# Global Volunteer hub, AIESEC in BINUS
+
+Public site for volunteer projects, prices, timeline, standards and links, plus an admin area at `/admin`.
+
+## Run it on your computer
+1. `npm install`
+2. `npm run dev`, then open http://localhost:3000
+3. Open `/admin` to create the first owner account
+
+The local database lives in `.data/`. On first start it is filled from `data/seed.json`, a copy of the Google Sheet taken on 27 December 2026. After that, the site's own database is the source; later changes to the sheet are not picked up.
+
+## Put it on Vercel
+1. Import the GitHub repository in Vercel.
+2. Add a Postgres database to the project (Storage tab). It needs to set `DATABASE_URL` or `POSTGRES_URL`.
+3. Add an environment variable `SETUP_CODE` with a long random value.
+4. Deploy, open `/admin/setup`, and create the owner account with that code.
+
+Accounts and changes made on your computer don't carry over to the live site.
+
+## Roles
+- Owner: everything, including accounts
+- Editor: programs, countries, prices and page content
+
+## Good to know
+- Dates in the filter: a project shows when it both starts and ends inside them.
+- A program expires the day after its deadline, in Jakarta time.
+- Country tabs and map pins come from the Countries page in the admin.
+- Map shapes: Natural Earth (public domain). Country facts: the world-countries project (ODbL license).
+- Add many projects at once: Programs, then **Paste from a sheet**. The same link with the same dates counts as the same project.
+- Connecting the Slot Finder: see `docs/connect-slot-finder.md`.
+- Exchange rates (kurs) are rounded and stored in `data/countries.json`, last updated 27 December 2026.
+- `npm test` checks the sorting, expiry, form and price logic.
