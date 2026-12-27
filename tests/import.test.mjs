@@ -73,3 +73,12 @@ test('date range needs both the start and the end inside', () => {
   assert.ok(inRange(p, '', '') && inRange(p, '2027-01-01', ''))
   assert.ok(!inRange({ start_date: null, end_date: null }, '2027-01-01', ''))
 })
+test('project fee is the host’s part only: 0 with just our administration fee, and totals in sheets are split', () => {
+  const { fee, ...rest } = EXPECT
+  const feeOf = (more) => I.planRows([{ ...rest, ...more }], [], known.countries)[0].value?.fee
+  assert.deepEqual([feeOf({ fee: '1700000', admin_fee: '3000000' }), feeOf({ fee: '0', admin_fee: '3000000' }), feeOf({ admin_fee: '3000000' }), feeOf({})], [1700000, 0, 0, undefined])
+  assert.deepEqual(['4336049', '3000000', '1700000'].map((f) => I.withoutAdmin({ fee: f }).fee), ['1336049', '0', '1700000'])
+  assert.deepEqual([[{ fee: '3000000' }, { fee: '4336049' }], [{ fee: '3000000' }, { fee: '1700000' }], [{ fee: '3500000', admin_fee: '3000000' }], [{}]].map(I.looksTotal), [true, false, false, false])
+  const g = I.readHandoff(JSON.stringify({ rows: [{ name: 'A', country: 'Egypt', fee: 0, admin_fee: 3000000 }] }))
+  assert.equal(I.readRow(g[1], Object.keys(I.FIELDS), known, false).row.fee, '0')
+})

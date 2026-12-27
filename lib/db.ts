@@ -4,7 +4,7 @@ import path from 'node:path'
 import seed from '@/data/seed.json'
 import { seedTalent } from './gta'
 import { SCHEMA } from './schema'
-import { updateCosts, upgradeContent } from './upgrade'
+import { splitFees, updateCosts, upgradeContent } from './upgrade'
 
 export type Query = <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<T[]>
 type Db = { q: Query; tx: <R>(fn: (q: Query) => Promise<R>) => Promise<R> }
@@ -77,6 +77,10 @@ async function init(): Promise<Db> {
     if (!done.has('gta')) {
       await seedTalent(q)
       await q(`insert into meta values ('gta', now()::text)`)
+    }
+    if (!done.has('project-fee-only')) {
+      await splitFees(q)
+      await q(`insert into meta values ('project-fee-only', now()::text)`)
     }
   })
   return db

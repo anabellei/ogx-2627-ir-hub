@@ -2,12 +2,12 @@
 import Link from 'next/link'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { importPrograms, type ImportResult } from '@/app/admin/actions'
-import { FIELDS, fieldsFor, handoffSide, MAX_ROWS, monthFirst, NEEDED, parseTsv, planRows, readGrid, readHandoff, readRow, type Cell, type Plan, type Row } from '@/lib/import'
+import { FIELDS, fieldsFor, handoffSide, looksTotal, MAX_ROWS, monthFirst, NEEDED, parseTsv, planRows, readGrid, readHandoff, readRow, withoutAdmin, type Cell, type Plan, type Row } from '@/lib/import'
 import { MEALS, WORK_TYPES, type Program } from '@/lib/programs'
 import { adminHref, SIDES, type Side } from '@/lib/sides'
 
 const HANDOFF = '#projects='
-type Grid = { fields: string[]; header: Cell[]; body: Cell[][] }
+type Grid = { sent?: boolean; fields: string[]; header: Cell[]; body: Cell[][] }
 const LABEL = { new: 'New', update: 'Update', same: 'Already here', repeat: 'Repeated row', error: 'Fix' }
 
 /** Copied sheets arrive twice: as plain text, and as HTML that also holds the links behind words like "Here". */
@@ -38,17 +38,18 @@ export function ImportPrograms({ side, existing, tabs, names, world }: { side: S
   const [edits, setEdits] = useState<Record<number, Row>>({})
   const [fill, setFill] = useState<Row>({})
   const [skip, setSkip] = useState<Set<number>>(new Set())
+  const [total, setTotal] = useState<boolean | null>(null) // null: decide from the amounts
   const [onlyBad, setOnlyBad] = useState(false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState('')
 
   const load = useCallback((cells: Cell[][], fields?: string[]) => {
-    setEdits({}); setFill({}); setSkip(new Set()); setOnlyBad(false); setResult(null); setError('')
+    setEdits({}); setFill({}); setSkip(new Set()); setTotal(null); setOnlyBad(false); setResult(null); setError('')
     if (cells.length > MAX_ROWS + 12) { setError(`That’s more than ${MAX_ROWS} rows. Paste it in smaller parts.`); return setGrid(null) }
     const g = readGrid(cells, world, side)
     if (!g.body.length) { setError('No rows found. Copy the rows in your sheet, including the header row, then paste again.'); return setGrid(null) }
-    setGrid(fields ? { ...g, fields } : g)
+    setGrid(fields ? { ...g, fields, sent: true } : g)
   }, [world, side])
 
   // Projects sent from the Slot Finder arrive in the part of the address after #, which never reaches a server.
@@ -75,11 +76,14 @@ export function ImportPrograms({ side, existing, tabs, names, world }: { side: S
     const us = monthFirst(grid.body.flatMap((r) => ['deadline', 'start_date', 'end_date'].map((f) => r[at(f)]?.text ?? '')))
     return grid.body.map((r) => readRow(r, grid.fields, { countries: world, names }, us)).filter((r) => r != null)
   }, [grid, names, world])
+  // The Slot Finder always sends the project fee alone. A pasted sheet may hold totals.
+  const canSplit = gv && !grid?.sent && lines.some(({ row }) => row.fee)
+  const split = canSplit && (total ?? looksTotal(lines.map((l) => l.row)))
   const rows = useMemo(() => lines.map(({ row }, i) => {
-    const r = { ...row, ...edits[i] }
+    const r = { ...(split ? withoutAdmin(row) : row), ...edits[i] }
     for (const [k, v] of Object.entries(fill)) if (v && !r[k] && !(k === 'fee' && r.admin_fee)) r[k] = v
     return r
-  }), [lines, edits, fill])
+  }), [lines, edits, fill, split])
   const plans = useMemo(() => {
     const kept = rows.map((r, i) => i).filter((i) => !skip.has(i))
     const out: (Plan | null)[] = rows.map(() => null)
@@ -133,12 +137,13 @@ export function ImportPrograms({ side, existing, tabs, names, world }: { side: S
             <div className="cols">
               <label className="field"><span>Country</span><select value={fill.country ?? ''} onChange={(e) => setFill({ ...fill, country: e.target.value })}><option value="">Leave empty</option>{world.map((c) => <option key={c}>{c}</option>)}</select></label>
               <label className="field"><span>Deadline</span><input type="date" value={fill.deadline ?? ''} onChange={(e) => setFill({ ...fill, deadline: e.target.value })} /></label>
-              <label className="field"><span>{s.fee} (Rp)</span><input inputMode="numeric" value={fill.fee ?? ''} onChange={(e) => setFill({ ...fill, fee: e.target.value })} placeholder={gv ? '3000000' : '4000000'} /></label>
+              <label className="field"><span>{s.fee} (Rp)</span><input inputMode="numeric" value={fill.fee ?? ''} onChange={(e) => setFill({ ...fill, fee: e.target.value })} placeholder={gv ? '0' : '4000000'} /></label>
               {!gv && <label className="field"><span>On-site or remote</span><select value={fill.work_type ?? ''} onChange={(e) => setFill({ ...fill, work_type: e.target.value })}><option value="">Leave empty</option>{WORK_TYPES.map((w) => <option key={w}>{w}</option>)}</select></label>}
             </div>
           </details>
         </section>
-        {adminOnly && <p className="msg warn-box">Some rows only have the administration fee, so that’s used as the fee. If the host charges a project fee too, add it in the Fee column.</p>}
+        {adminOnly && <p className="msg warn-box">Some rows came without a project fee, so it’s saved as Rp0. If the host charges one, add it in the Project fee column.</p>}
+        {canSplit && <label className="check"><input type="checkbox" checked={split} onChange={(e) => setTotal(e.target.checked)} />Fees in this sheet include the Rp3.000.000 administration fee, so take it out</label>}
         {fresh.length > 0 && <p className="msg warn-box">New country {fresh.length === 1 ? 'tab' : 'tabs'}: {fresh.join(', ')}. {fresh.length === 1 ? 'It gets' : 'They get'} a page and a map pin when you save.</p>}
         <div className="savebar">
           <button type="button" className="btn" disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : `Save ${ready} ${ready === 1 ? s.one : s.many}`}</button>
@@ -147,7 +152,7 @@ export function ImportPrograms({ side, existing, tabs, names, world }: { side: S
         </div>
         <datalist id="known-names">{names.map((n) => <option key={n} value={n} />)}</datalist>
         <div className="sheet-box"><table className="sheet editor">
-          <thead><tr><th>Add</th><th>Status</th><th>{s.One}</th><th>Country</th><th>Host</th><th>Deadline</th><th>Starts</th><th>Ends</th><th>Fee (Rp)</th><th>Link</th>{!gv && <><th>Field</th><th>Where</th><th>Salary</th></>}<th>Room</th><th>Meals</th></tr></thead>
+          <thead><tr><th>Add</th><th>Status</th><th>{s.One}</th><th>Country</th><th>Host</th><th>Deadline</th><th>Starts</th><th>Ends</th><th>{s.fee} (Rp)</th><th>Link</th>{!gv && <><th>Field</th><th>Where</th><th>Salary</th></>}<th>Room</th><th>Meals</th></tr></thead>
           <tbody>{rows.map((r, i) => (!onlyBad || plans[i]?.kind === 'error') && <Line key={i} side={side} i={i} r={r} plan={plans[i]} notes={lines[i].notes} world={world} edit={edit} toggle={toggle} />)}</tbody>
         </table></div>
         {count('error') > 0 && <p className="muted">Rows to fix are left out when you save.</p>}
@@ -169,7 +174,7 @@ const Line = memo(function Line({ side, i, r, plan, notes, world, edit, toggle }
       <td><select aria-label={`Country, row ${i + 1}`} value={r.country ?? ''} onChange={(e) => edit(i, 'country', e.target.value)}><option value="">Pick one</option>{r.country && !world.includes(r.country) && <option>{r.country}</option>}{world.map((c) => <option key={c}>{c}</option>)}</select></td>
       <td>{box('host', 'Host')}</td>
       <td>{box('deadline', 'Deadline', { type: 'date' })}</td><td>{box('start_date', 'Starts', { type: 'date' })}</td><td>{box('end_date', 'Ends', { type: 'date' })}</td>
-      <td>{box('fee', 'Fee', { inputMode: 'numeric', placeholder: r.admin_fee })}</td>
+      <td>{box('fee', 'Fee', { inputMode: 'numeric', placeholder: side === 'gv' ? '0' : r.admin_fee })}</td>
       <td>{box('link', 'Link', { className: 'wide' })}</td>
       {side === 'gta' && <><td>{box('field', 'Field')}</td><td><select aria-label={`Where, row ${i + 1}`} value={r.work_type ?? ''} onChange={(e) => edit(i, 'work_type', e.target.value)}><option value="">Pick one</option>{WORK_TYPES.map((w) => <option key={w}>{w}</option>)}</select></td><td>{box('salary', 'Salary')}</td></>}
       <td><input type="checkbox" aria-label={`Room included, row ${i + 1}`} checked={r.accommodation === 'on'} onChange={(e) => edit(i, 'accommodation', e.target.checked ? 'on' : 'off')} /></td>

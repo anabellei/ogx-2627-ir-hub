@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { Fragment, useState } from 'react'
-import { closesIn, countryHref, daysBetween, fmtDate, fmtRp, goalOf, inRange, sortPrograms, stateOf, weeksOf, type Program, type Sort } from '@/lib/programs'
+import { ADMIN_FEE, closesIn, countryHref, daysBetween, fmtDate, fmtRp, goalOf, inRange, sortPrograms, stateOf, weeksOf, type Program, type Sort } from '@/lib/programs'
 import { DateRange, useRange } from './date-range'
 import { Goal } from './goal'
 import { Icon } from './icons'
@@ -68,6 +68,7 @@ export function ProjectTable({ side, programs, today, showCountry = false, plain
           </tbody>
         </table>
       </div>
+      {gv && live.length > 0 && <p className="muted">The project fee goes to the host. AIESEC in BINUS’s administration fee ({fmtRp(ADMIN_FEE)}) is separate.</p>}
     </div>
   )
 }

@@ -101,7 +101,7 @@ export function ProgramForm({ side, program, countries, names, fields, isNew }: 
         <Field label="Duration in weeks"><input name="weeks" type="number" min="1" max="78" defaultValue={v.weeks} /></Field>
       </div>
       <div className="cols">
-        <Field label={`${s.fee} (Rp)`} hint={gv ? undefined : 'Empty means Rp4.000.000 for on-site or partly remote'}><input name="fee" inputMode="numeric" required={gv} defaultValue={v.fee} placeholder={gv ? '4500000' : '4000000'} /></Field>
+        <Field label={`${s.fee} (Rp)`} hint={gv ? 'Without the Rp3.000.000 administration fee. Enter 0 if there’s none' : 'Empty means Rp4.000.000 for on-site or partly remote'}><input name="fee" inputMode="numeric" required={gv} defaultValue={v.fee} placeholder={gv ? '1700000' : '4000000'} /></Field>
         <Field label="Status"><select name="status" defaultValue={v.status || STATUSES[0]}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></Field>
         <Field label="Meals"><select name="meals" defaultValue={v.meals || MEALS[0]}>{MEALS.map((s) => <option key={s}>{s}</option>)}</select></Field>
         <Field label="Requirement"><input name="requirement" defaultValue={v.requirement} placeholder={gv ? 'Females only' : 'Final-year or fresh graduate'} /></Field>

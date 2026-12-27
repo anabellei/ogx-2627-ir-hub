@@ -1,4 +1,5 @@
 import type { Query } from './db'
+import { ADMIN_FEE } from './programs'
 
 const PHASES: Record<string, [string, string][]> = {
   'Before you go': [['standard_home', 'Exchange Participant Manager'], ['standard_home', 'Personal Goals Settings'], ['standard_home', 'Outgoing Preparation'], ['standard_home', 'Insurance'], ['standard_host', 'Expectation Settings'], ['standard_host', 'VISA and Work Permit']],
@@ -37,4 +38,10 @@ export async function updateCosts(q: Query) {
   await q(`delete from entries where section = 'fact' and title = '6 to 8 weeks'`)
   await q(`update entries set title = 'All numbers are estimates, checked in December 2026. Flight prices change every day' where section = 'price_note' and title like 'All numbers here are estimates%'`)
   await q(`insert into entries (section, title, position) values ('price_note', 'Ask us which visa fits your project before you book. Visa-free entry is often for tourism only', 90)`)
+}
+
+/** Runs once: saved volunteer fees were totals. Takes our administration fee out, so only the host's project fee is left. */
+export async function splitFees(q: Query) {
+  await q(`update programs set fee = fee - ${ADMIN_FEE} where product = 'gv' and fee >= ${ADMIN_FEE}`)
+  await q(`update entries set title = 'The project fee doesn’t include the administration fee (Rp3.000.000). The totals here include both' where product = 'gv' and section = 'price_note' and title like 'Total fee already includes the administration fee%'`)
 }

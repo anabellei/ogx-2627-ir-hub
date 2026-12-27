@@ -1,5 +1,5 @@
 // Reads rows copied from Google Sheets or Excel, or handed over by the YOP Slot Finder. Shared by browser and server.
-import { goalOf, parseProgram, WORK_TYPES, type Program, type ProgramInput } from './programs.ts'
+import { ADMIN_FEE, goalOf, parseProgram, WORK_TYPES, type Program, type ProgramInput } from './programs.ts'
 import { sideOf, type Side } from './sides.ts'
 
 export type Cell = { text: string; link?: string }
@@ -159,6 +159,13 @@ export function readRow(cells: Cell[], fields: string[], known: Known, us: boole
   return { row, notes }
 }
 
+/** Sheets often list the project fee and our administration fee as one amount. True when that looks to be the case. */
+export const looksTotal = (rows: Row[]) => {
+  const fees = rows.filter((r) => r.fee).map((r) => +r.fee)
+  return fees.length > 0 && fees.every((n) => n >= ADMIN_FEE) && !rows.some((r) => r.admin_fee)
+}
+export const withoutAdmin = (row: Row): Row => (row.fee && +row.fee >= ADMIN_FEE ? { ...row, fee: String(+row.fee - ADMIN_FEE) } : row)
+
 const idOf = (link: string) => link.match(/opportunity\/[^/]+\/(\d+)/)?.[1] ?? link.replace(/[?#].*|\/$/g, '')
 const keyOf = (p: { link: string; start_date: string | null; end_date: string | null }) => [idOf(p.link), p.start_date, p.end_date].join('|')
 const COLS = ['country', 'host', 'name', 'weeks', 'requirement', 'details_url', 'fee', 'link', 'deadline', 'start_date', 'end_date', 'accommodation', 'transportation', 'meals', 'status', 'sdg', 'field', 'work_type', 'salary', 'about'] as const
@@ -170,7 +177,8 @@ export function planRows(rows: Row[], existing: Program[], countries: string[], 
   const links = new Set(existing.map((p) => idOf(p.link)))
   const seen = new Set<string>()
   return rows.map((row) => {
-    const r = parseProgram({ ...row, fee: row.fee || row.admin_fee || '' }, side)
+    // A volunteer project with only our administration fee has a project fee of 0. For internships that fee is the program fee.
+    const r = parseProgram({ ...row, fee: row.fee || (row.admin_fee && (side === 'gv' ? '0' : row.admin_fee)) || '' }, side)
     if ('error' in r) return { kind: 'error', error: r.error }
     if (!countries.includes(r.value.country)) return { kind: 'error', error: 'Pick a country.' }
     const all = JSON.stringify(COLS.map((c) => r.value[c]))

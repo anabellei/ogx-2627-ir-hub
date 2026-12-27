@@ -23,6 +23,7 @@ Accounts and changes made on your computer don't carry over to the live site.
 ## Good to know
 - GV and GTa share the design, accounts and admin. Projects, countries, prices and texts are separate (the `product` column).
 - GTa started without projects. A GTa country gets its tab, map pin and costs when its first internship is added.
+- A volunteer project's fee is the host's part only. Our Rp3.000.000 administration fee is separate and only counted on the Cost page. When pasting a sheet with totals, the import takes it out.
 - An on-site or partly remote internship without a fee gets the Rp4.000.000 administration fee. Remote ones need the fee filled in.
 - Dates in the filter: a project shows when it both starts and ends inside them.
 - A program expires the day after its deadline, in Jakarta time.

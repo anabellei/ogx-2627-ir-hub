@@ -140,6 +140,8 @@ export const GOALS: Record<string, [string, string]> = {
 export const goalOf = (sdg: string) => { const n = sdg.match(/\d+/)?.[0] ?? ''; return GOALS[n] ? { n, name: GOALS[n][0], color: GOALS[n][1] } : null }
 
 export type ProgramInput = Omit<Program, 'id' | 'product' | 'updated_by' | 'updated_at'>
+/** What our committee charges for a volunteer project. A project's own fee never includes it. */
+export const ADMIN_FEE = 3_000_000
 /** What our committee charges for an on-site or partly remote internship. Remote ones differ by length. */
 const TALENT_FEE = 4_000_000
 export function parseProgram(f: Record<string, string>, side: Side = 'gv'): { value: ProgramInput } | { error: string } {
@@ -149,7 +151,7 @@ export function parseProgram(f: Record<string, string>, side: Side = 'gv'): { va
   const work_type = side === 'gta' && WORK_TYPES.includes(g('work_type')) ? g('work_type') : ''
   const fee = !g('fee') && work_type && work_type !== 'Remote' ? TALENT_FEE : cleanRp(g('fee'))
   if (fee == null && side === 'gta') return { error: 'Enter the program fee, for example 4000000 for on-site or 2500000 for a short remote internship.' }
-  if (fee == null) return { error: 'Enter the project fee as a number in rupiah, for example 4500000.' }
+  if (fee == null) return { error: 'Enter the project fee as a number in rupiah, for example 1700000, or 0 if there isn’t one.' }
   const link = cleanUrl(g('link'))
   if (!link) return { error: 'The project link needs to be a full address starting with https://' }
   const details_url = g('details_url') ? cleanUrl(g('details_url')) : null

@@ -15,7 +15,7 @@ function sendToHub(picked) { // picked: [{ p: project, s: slot }]
   const rows = picked.map(({ p, s }) => ({
     name: p.title, country: p.country, host: p.hostLc, link: p.url,
     deadline: s.close, start_date: s.start, end_date: s.end, // YYYY-MM-DD
-    sdg: p.sdg?.goal, admin_fee: 3000000,
+    sdg: p.sdg?.goal, fee: p.projectFee, admin_fee: 3000000, // fee: the host's part only
   }))
   window.open(`${HUB}/admin/programs/import#projects=` + encodeURIComponent(JSON.stringify({ v: 1, rows })), '_blank', 'noopener')
 }
@@ -28,7 +28,8 @@ function sendToHub(picked) { // picked: [{ p: project, s: slot }]
 
 - Accepts only these fields: name, country, host, link, deadline, start_date, end_date, weeks, sdg, fee, admin_fee, details_url, accommodation, transportation, meals, status, requirement. Anything else is ignored.
 - Treats the same link with the same start and end date as the same project, so sending it twice adds nothing.
-- `admin_fee` is only used for new projects without a `fee`. It never replaces a fee already saved.
+- `fee` is the host's project fee alone, in whole rupiah, without our administration fee. Send 0 when there is none.
+- Leave `fee` out when it's unknown. With `admin_fee`, a new project is then saved with a project fee of 0 and the preview says so. A fee already saved never changes.
 
 ## Global Talent
 
